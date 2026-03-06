@@ -1,0 +1,85 @@
+version: '3.8'
+
+services:
+  auth-ms:
+    build: ./services/auth-ms
+    ports:
+      - "5001:5001"
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/devforge-auth
+      - JWT_SECRET=your_jwt_secret
+    depends_on:
+      - mongo
+
+  gigs-ms:
+    build: ./services/gigs-ms
+    ports:
+      - "5002:5002"
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/devforge-gigs
+      - GEMINI_API_KEY=your_gemini_key
+    depends_on:
+      - mongo
+
+  collab-ms:
+    build: ./services/collab-ms
+    ports:
+      - "5003:5003"
+    environment:
+      - PORT=5003
+    depends_on:
+      - redis
+
+  payments-ms:
+    build: ./services/payments-ms
+    ports:
+      - "5004:5004"
+    environment:
+      - STRIPE_SECRET_KEY=your_stripe_key
+      - ETH_PROVIDER_URL=your_provider_url
+    depends_on:
+      - mongo
+
+  ai-ms:
+    build: ./services/ai-ms
+    ports:
+      - "5005:5005"
+    environment:
+      - GEMINI_API_KEY=your_gemini_key
+
+  analytics-ms:
+    build: ./services/analytics-ms
+    ports:
+      - "5006:5006"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - MONGO_URI=mongodb://mongo:27017/devforge-analytics
+    depends_on:
+      - redis
+      - mongo
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_AUTH_API=http://localhost:5001/api/auth
+      - VITE_GIGS_API=http://localhost:5002/api/gigs
+      - VITE_AI_API=http://localhost:5005/api/ai
+      - VITE_PAYMENTS_API=http://localhost:5004/api/payments
+      - VITE_ANALYTICS_API=http://localhost:5006
+
+  mongo:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  mongo-data:
